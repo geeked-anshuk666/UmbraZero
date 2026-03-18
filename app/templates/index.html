@@ -148,10 +148,10 @@
            </div>
            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Cyber Risk Score</span>
            <div class="flex items-baseline gap-1 relative z-10">
-             <span class="text-3xl font-black text-emerald-500 tracking-tighter" x-text="cumulativeAvgCvss"></span>
+             <span class="text-3xl font-black tracking-tighter" :class="cyberRiskColor" x-text="cumulativeAvgCvss"></span>
              <span class="text-[10px] text-slate-400 dark:text-slate-500 font-bold">/10.0</span>
            </div>
-           <div class="mt-auto text-[8px] text-emerald-500 font-mono font-bold tracking-widest relative z-10">NOMINAL</div>
+           <div class="mt-auto text-[8px] font-mono font-bold tracking-widest relative z-10" :class="cyberRiskColor" x-text="cyberRiskLabel"></div>
         </div>
       </div>
 
@@ -346,11 +346,11 @@
         },
         get cyberRiskColor() {
           const score = parseFloat(this.cumulativeAvgCvss);
-          if (score >= 9.0) return 'bg-rose-500/10 text-rose-500';
-          if (score >= 7.0) return 'bg-orange-500/10 text-orange-400';
-          if (score >= 4.0) return 'bg-amber-500/10 text-amber-400';
-          if (score > 0) return 'bg-emerald-500/10 text-emerald-500';
-          return 'bg-slate-500/10 text-slate-500';
+          if (score >= 9.0) return 'text-rose-500';
+          if (score >= 7.0) return 'text-orange-400';
+          if (score >= 4.0) return 'text-amber-400';
+          if (score > 0) return 'text-emerald-500';
+          return 'text-slate-500';
         },
         isResizingH: false,
         isResizingV: false,
@@ -429,7 +429,7 @@
         async clearProcessed() {
           try {
             await fetch('/api/incidents/dismiss_processed', { method: 'POST' });
-            this.incidents = this.incidents.filter(i => i.status !== 'REMEDIATED' && i.status !== 'FALSE_POSITIVE' && i.cvss_score > 0);
+            this.incidents = this.incidents.filter(i => i.status !== 'MITIGATED' && i.status !== 'REMEDIATED' && i.status !== 'FALSE_POSITIVE' && i.cvss_score > 0);
             this.showClearModal = false;
             this.showModal('Sweep Complete', 'All processed or safe endpoints have been cleared from the feed.');
           } catch (e) {}
@@ -456,21 +456,25 @@
           try {
             const res = await fetch('/api/incidents');
             const data = await res.json();
-            this.incidents = data;
-            
+
+            // Threats (shadow) first, safe endpoints after — within each group, newest first
+            this.incidents = data.slice().sort((a, b) => {
+              const aThreat = (a.cvss_score > 0) ? 1 : 0;
+              const bThreat = (b.cvss_score > 0) ? 1 : 0;
+              if (bThreat !== aThreat) return bThreat - aThreat; // threats on top
+              return 0; // preserve backend order (already id.desc) within group
+            });
+
             // Persist cumulative metrics
             let uniqueIdSet = this.uniqueIdsSet;
-            let currentSum = this.totalCvssSum;
-            let currentCount = this.totalIncidentCount;
-            const prevCount = this.incidents.length;
+            const prevCount = data.length;
 
             data.forEach(inc => {
               if (!uniqueIdSet.has(inc.id)) {
                 this.totalAnalyzed++;
                 this.uniqueIds.push(inc.id);
                 uniqueIdSet.add(inc.id);
-                
-                // Track CVSS
+
                 const score = parseFloat(inc.cvss_score) || 0;
                 if (score > 0) {
                   this.totalCvssSum = Number(this.totalCvssSum) + score;
@@ -484,10 +488,29 @@
               if (updated) this.selectedIncident = updated;
             }
 
-            if (data.length > prevCount && data.length > 0) {
-              if (!this.selectedId) this.selectIncident(data[0]);
+            if (this.incidents.length > 0 && !this.selectedId) {
+              this.selectIncident(this.incidents[0]);
             }
           } catch (e) {}
+        },
+
+        // Helper: map DB mitigation record → assetContents tabs
+        loadAssets(incident) {
+          if (incident && incident.mitigation) {
+            const m = incident.mitigation;
+            this.assetContents.terraform  = m.terraform_plan    || '';
+            this.assetContents.cloudflare = m.cloudflare_rule   || '';
+            this.assetContents.nginx      = m.nginx_rule        || '';
+            this.assetContents.kube       = m.k8s_policy        || '';
+            this.assetContents.iam        = m.iam_policy        || '';
+            this.assetContents.middleware = m.fastapi_patch     || '';
+            this.assetContents.suricata   = m.suricata_rule     || '';
+            this.assetContents.tests      = m.validation_script || '';
+            this.assetContents.openapi    = m.openapi_spec      || '';
+          } else {
+            // Clear stale data when no mitigation exists yet
+            Object.keys(this.assetContents).forEach(k => this.assetContents[k] = '');
+          }
         },
 
         selectIncident(incident) {
@@ -520,26 +543,12 @@
             return;
           }
 
-          if (incident.status !== 'REMEDIATED' && !incident.is_cancelled) {
+          if (incident.status !== 'MITIGATED' && incident.status !== 'REMEDIATED' && !incident.is_cancelled) {
             this.streamEvents(incident.id);
           } else {
-            // Show full analysis logs instead of just the summary
+            // Incident already processed — show stored logs and assets
             this.terminalText = incident.agent_logs || incident.threat_analysis || '';
-            
-            // Map mitigations to asset contents
-            if (incident.mitigation) {
-              const m = incident.mitigation;
-              this.assetContents.terraform = m.terraform_plan || '';
-              this.assetContents.cloudflare = m.cloudflare_rule || '';
-              this.assetContents.nginx = m.nginx_rule || '';
-              this.assetContents.kube = m.k8s_policy || '';
-              this.assetContents.iam = m.iam_policy || '';
-              this.assetContents.middleware = m.fastapi_patch || '';
-              this.assetContents.suricata = m.suricata_rule || '';
-              this.assetContents.tests = m.validation_script || '';
-              this.assetContents.openapi = m.openapi_spec || '';
-            }
-            
+            this.loadAssets(incident);
             this.renderPrism();
           }
         },
@@ -555,10 +564,12 @@
                 if (el) el.scrollTop = el.scrollHeight;
              });
           });
-          this.eventSource.addEventListener('done', () => {
+          this.eventSource.addEventListener('done', async () => {
             this.isStreaming = false;
             this.eventSource.close();
-            this.fetchIncidents();
+            // Await fetch so selectedIncident is fully updated before loading assets
+            await this.fetchIncidents();
+            this.loadAssets(this.selectedIncident);
             this.renderPrism();
           });
           this.eventSource.onerror = () => { this.isStreaming = false; this.eventSource.close(); };
