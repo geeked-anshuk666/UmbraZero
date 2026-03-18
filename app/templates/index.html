@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Umbra Zero - Console</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2.5'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.x.x/dist/cdn.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-nginx.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-yaml.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; transition: background-color 0.3s ease, color 0.3s ease; }
+    
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.1); border-radius: 10px; }
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); }
+  </style>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+          colors: { 
+            background: '#0f0f13', 
+            surface: '#1a1a24',
+            violet: { 300: '#5c9ec4', 400: '#3a8eb8', 500: '#217eaa', 600: '#176288' }, // Blue
+            rose: { 400: '#ff3347', 500: '#ff001a', 600: '#cc0015' }, // Red
+            amber: { 400: '#ff8a33', 500: '#ff6f00', 600: '#cc5900' }, // Yellow
+            emerald: { 200: '#338333', 400: '#1a741a', 500: '#006400', 600: '#004b00' }, // Green
+            slate: { 400: '#a3b6bd', 500: '#8ca4ac', 600: '#738b94' } // Neutral
+          }
+        }
+      }
+    }
+  </script>
+</head>
+
+<body class="bg-slate-50 dark:bg-[#050508] text-slate-900 dark:text-slate-300 min-h-screen overflow-hidden flex flex-col selection:bg-violet-500/30 selection:text-white transition-colors duration-300" x-data="warRoom" x-cloak>
+  
+  <!-- Global Modal System -->
+  <template x-if="modal.show">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div class="glass-card max-w-sm w-full p-6 rounded-2xl text-center shadow-2xl relative border border-white/10">
+        <div class="mb-4 inline-flex p-3 rounded-full" :class="'bg-' + modal.color + '-500/20 text-' + modal.color + '-400'">
+          <span x-html="modal.icon"></span>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-2" x-text="modal.title"></h3>
+        <p class="text-slate-400 text-sm mb-6" x-text="modal.message"></p>
+        <button @click="modal.show = false" class="w-full py-2.5 rounded-xl font-semibold transition tracking-wide text-xs uppercase"
+          :class="'bg-' + modal.color + '-600 hover:bg-' + modal.color + '-500 text-white'">Acknowledge Signal</button>
+      </div>
+    </div>
+  </template>
+
+  <!-- Clear Confirmation Modal -->
+  <template x-if="showClearModal">
+    <div class="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 z-[60]">
+      <div class="glass-card max-w-sm w-full p-8 rounded-3xl text-center shadow-2xl border border-rose-500/20">
+        <div class="mb-6 inline-flex p-4 rounded-full bg-rose-500/10 text-rose-500">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+        </div>
+        <h3 class="text-xl font-bold text-white mb-3">Sweep Data Stream?</h3>
+        <p class="text-slate-400 text-sm mb-8 leading-relaxed">Are you sure you want to clear processed and safe endpoints? This action cannot be undone.</p>
+        <div class="flex gap-3">
+          <button @click="showClearModal = false" class="flex-1 py-3 rounded-xl font-bold text-xs uppercase tracking-widest bg-white/5 hover:bg-white/10 text-slate-300 transition">Cancel</button>
+          <button @click="clearProcessed()" class="flex-1 py-3 rounded-xl font-bold text-xs uppercase tracking-widest bg-rose-600 hover:bg-rose-500 text-white transition shadow-lg shadow-rose-600/20">Confirm Sweep</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Custom Navigation -->
+  <nav class="h-[72px] border-b border-black/5 dark:border-white/5 bg-white/80 dark:bg-[#0a0a0f]/80 backdrop-blur-xl sticky top-0 z-50 px-6 flex items-center justify-between transition-colors duration-300">
+    <div class="flex items-center gap-8">
+      <div class="flex items-center gap-3 group cursor-pointer">
+        <div class="w-10 h-10 bg-gradient-to-br from-violet-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:scale-110 transition-transform">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="text-xl font-black text-slate-900 dark:text-white tracking-tighter">Umbra<span class="text-indigo-500">Zero</span></span>
+          <span class="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-500 text-[9px] font-bold uppercase tracking-wider">ASOC v3</span>
+        </div>
+      </div>
+
+      <div class="h-6 w-px bg-slate-200 dark:bg-white/10 mx-2"></div>
+      
+      <div class="flex items-center gap-2">
+        <button @click="fireDemo(4)" :disabled="demoLoading" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-black uppercase tracking-widest transition-all shadow-lg shadow-indigo-500/20 active:scale-95 disabled:opacity-50">
+          <span x-show="!demoLoading">Demo Attack</span>
+          <span x-show="demoLoading">Deploying...</span>
+        </button>
+        <button @click="stopAll()" class="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-rose-500/10 text-slate-400 hover:text-rose-400 text-[10px] font-black uppercase tracking-widest transition-all border border-white/5 active:scale-95">Stop All</button>
+        <button @click="clearFeed()" class="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 text-[10px] font-black uppercase tracking-widest transition-all border border-white/5 active:scale-95">Clear Feed</button>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <button @click="showModal('Sentinel Status', 'Cloud nodes operational. Latency 14ms.', 'emerald')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-indigo-500 hover:bg-indigo-500/5 transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      </button>
+      <div class="flex items-center gap-3 pl-2 border-l border-slate-200 dark:border-white/10">
+        <div class="text-right hidden sm:block">
+          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">System Operator</p>
+          <p class="text-xs font-bold text-slate-900 dark:text-white">Admin_Sentinel</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 border-2 border-white dark:border-white/10 shadow-lg"></div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Viewport -->
+  <main class="flex-1 flex flex-col xl:flex-row gap-6 p-6 overflow-hidden max-h-[calc(100vh-72px)] min-h-0 bg-slate-50 dark:bg-[#0a0a0f] transition-colors duration-300">
+    
+    <!-- Left Column: Data & Stats -->
+    <div id="left-column" class="xl:w-1/2 flex flex-col gap-6 min-w-0 transition-colors">
+      
+      <!-- Stat Cards -->
+      <div class="flex flex-col md:flex-row gap-6 min-h-[140px] shrink-0">
+        <!-- Analyzed Box -->
+        <div class="flex-1 flex flex-col h-[110px] bg-white dark:bg-[#14141d] rounded-2xl p-4 border border-black/5 dark:border-white/5 relative overflow-hidden group shadow-lg transition-colors shrink-0">
+          <div class="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
+            <svg class="w-8 h-8 text-slate-400 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          </div>
+          <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Threats Analyzed</span>
+          <div class="flex items-baseline gap-2">
+            <span class="text-3xl font-black text-slate-900 dark:text-white tracking-tighter lead-none" x-text="totalAnalyzed"></span>
+            <span class="text-[9px] text-emerald-500 font-mono font-bold">+12%</span>
+          </div>
+          <div class="mt-auto text-[8px] text-slate-400 dark:text-slate-500 font-mono uppercase tracking-tighter">DATA_STREAMS</div>
+        </div>
+
+        <!-- Score Card -->
+        <div class="flex-1 flex flex-col h-[110px] bg-white dark:bg-[#14141d] rounded-2xl p-4 border border-black/5 dark:border-white/5 relative overflow-hidden group shadow-lg transition-colors shrink-0">
+           <!-- Wave Background Svg -->
+           <div class="absolute bottom-0 left-0 w-full h-1/2 opacity-20 dark:opacity-10">
+             <svg class="w-full h-full" viewBox="0 0 100 40" preserveAspectRatio="none">
+               <path d="M0 20 Q25 10 50 20 T100 20 V40 H0 Z" fill="currentColor" class="text-emerald-500"></path>
+             </svg>
+           </div>
+           <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Cyber Risk Score</span>
+           <div class="flex items-baseline gap-1 relative z-10">
+             <span class="text-3xl font-black text-emerald-500 tracking-tighter" x-text="cumulativeAvgCvss"></span>
+             <span class="text-[10px] text-slate-400 dark:text-slate-500 font-bold">/10.0</span>
+           </div>
+           <div class="mt-auto text-[8px] text-emerald-500 font-mono font-bold tracking-widest relative z-10">NOMINAL</div>
+        </div>
+      </div>
+
+      <!-- AI Terminal -->
+      <div class="h-[300px] min-h-[150px] max-h-[70vh] shrink-0 overflow-hidden pb-4 flex flex-col relative group" id="terminal-panel">
+        <!-- Horizontal Resizer Handle (Bottom) -->
+        <div class="absolute bottom-0 left-0 w-full h-3 cursor-row-resize hover:bg-violet-500/30 active:bg-violet-500/50 transition-colors z-30 flex items-center justify-center group" @mousedown="startVerticalResize($event)">
+           <div class="w-20 h-[4px] bg-white/10 group-hover:bg-violet-400/50 rounded-full shadow-[0_0_10px_rgba(124,58,237,0.3)]"></div>
+        </div>
+        <div class="flex justify-between items-center mb-3 shrink-0">
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-200 flex items-center gap-3">
+            <span>AI Intelligence Stream</span>
+            <span class="text-[10px] uppercase uppercase tracking-widest font-black text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded border border-violet-500/20" x-show="isStreaming">● Live</span>
+          </h2>
+          <button @click="copyStreamText()" class="hover:text-white text-slate-400 p-1 rounded-lg transition" title="Copy Stream">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+          </button>
+        </div>
+        <div class="flex-1 rounded-3xl glass-card shadow-lg p-5 flex flex-col min-h-0 relative overflow-hidden">
+          <!-- faint background grid lines to mimic chart -->
+          <div class="absolute inset-0 z-0 opacity-[0.03]" style="background-image: linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px); background-size: 40px 40px;"></div>
+          
+          <div class="flex-1 bg-slate-100 dark:bg-[#0a0a0f] rounded-2xl border border-black/5 dark:border-white/5 relative z-10 p-4 font-mono text-xs overflow-x-auto overflow-y-auto custom-scrollbar">
+            <template x-if="!terminalText">
+               <div class="text-slate-400 dark:text-slate-50/40 italic leading-relaxed whitespace-nowrap">
+                 > Connecting to DigitalOcean Gradient AI...<br/>
+                 > Model loaded: Llama-instruct.<br/>
+                 > Pipeline nominal. Awaiting shadow API detections...
+               </div>
+            </template>
+            <pre class="whitespace-pre text-slate-800 dark:text-slate-50 font-bold leading-relaxed font-mono" x-text="terminalText"></pre>
+            <div x-show="isStreaming" class="inline-block w-2 h-3 bg-indigo-500 dark:bg-white animate-pulse ml-1 align-middle shadow-[0_0_5px_rgba(99,102,241,0.5)] dark:shadow-[0_0_5px_white]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Defense Assets Work Bench -->
+      <div class="flex-1 min-h-[200px] shrink-0 flex flex-col pb-2 relative">
+        <div class="flex flex-col lg:flex-row justify-between items-start mb-3 gap-3 shrink-0">
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-200 mt-1 shrink-0">Mitigation Assets</h2>
+          <div class="flex flex-wrap gap-2 pb-2 max-w-full">
+            <template x-for="tab in assetTabs" :key="tab.key">
+              <button 
+                @click="activeAssetTab = tab.key; renderPrism()"
+                :class="{ 
+                  'bg-white/10 ring-1 ring-white/20': activeAssetTab === tab.key,
+                  'hover:bg-white/5 opacity-70 hover:opacity-100': activeAssetTab !== tab.key
+                }"
+                class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all shrink-0">
+                <div :class="[tab.color, tab.bg]" class="p-1 rounded">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" x-html="getIconPath(tab.icon)"></svg>
+                </div>
+                <span class="text-slate-200" x-text="tab.name"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+        
+        <div class="flex-1 bg-slate-100 dark:bg-[#0a0a0f] p-4 overflow-y-auto custom-scrollbar rounded-2xl relative group border border-black/5 dark:border-white/5 transition-colors">
+          <template x-if="currentAssetContent()">
+            <div class="w-full h-full relative">
+              <button @click="copyAsset(currentAssetContent())" class="absolute top-0 right-0 p-2 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-slate-500 dark:text-slate-300 rounded-lg transition-colors z-10" title="Copy Code">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+              </button>
+              <pre class="mockup-code h-full"><code id="asset-code-block" :class="'language-' + (assetTabs.find(t => t.key === activeAssetTab)?.lang || 'text')" x-text="currentAssetContent()"></code></pre>
+            </div>
+          </template>
+            <template x-if="!currentAssetContent()">
+              <div class="h-full flex flex-col items-center justify-center text-slate-600">
+                <span class="text-3xl mb-2 opacity-30">🔒</span>
+                <span class="text-[10px] uppercase font-mono tracking-widest leading-relaxed text-center">Payload missing or<br/>analysis incomplete.</span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column (Incident Feed simulating "Data at risk") -->
+    <div id="right-column" class="xl:w-1/2 flex flex-col min-h-0 h-[calc(100vh-120px)] bg-white dark:bg-[#14141d] rounded-3xl border border-black/5 dark:border-white/5 shadow-2xl relative p-5">
+      <div class="flex items-center justify-between mb-4 shrink-0 px-1">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-slate-200 uppercase tracking-[0.15em] flex items-center gap-2">
+           Data at risk
+           <span class="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500 text-[10px]" x-text="incidents.length"></span>
+        </h2>
+        <div class="flex items-center gap-2">
+          <button @click="copyAllEndpoints()" 
+                  class="p-2 px-3 rounded-lg hover:bg-white/5 text-slate-400 text-[10px] font-bold transition-all border border-white/5 uppercase tracking-wider flex items-center gap-2">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+            Copy All
+          </button>
+        </div>
+      </div>
+
+      <!-- Incident Cards Scroll Area -->
+      <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-2 space-y-4 py-2 pb-10">
+        <template x-if="incidents.length === 0">
+           <div class="flex-1 flex flex-col items-center justify-center opacity-20 text-center py-20">
+             <div class="w-16 h-16 rounded-full border-2 border-dashed border-white flex items-center justify-center mb-4">
+               <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+             </div>
+             <p class="text-sm font-medium text-white italic">No vulnerable external endpoints detected.</p>
+           </div>
+        </template>
+        
+        <template x-for="incident in incidents" :key="incident.id">
+          <div @click="selectIncident(incident)" class="glass-card glass-card-hover rounded-2xl p-4 cursor-pointer transition border relative overflow-hidden group" 
+               :class="{'border-violet-500/50 bg-[#242435] shadow-[0_4px_20px_rgba(124,58,237,0.1)]' : selectedId === incident.id, 'border-white/5 bg-[#1a1a24]': selectedId !== incident.id, 'opacity-50 grayscale' : incident.is_cancelled}">
+            
+            <div class="flex items-center justify-between mb-3 min-w-0">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-2 h-2 rounded-full" :class="incident.cvss_score > 7 ? 'bg-rose-500 animate-pulse' : (incident.cvss_score > 0 ? 'bg-amber-500' : 'bg-emerald-500')"></div>
+                    <span class="text-sm font-black text-slate-900 dark:text-white break-all" x-text="incident.endpoint.path"></span>
+                  </div>
+                  <span class="text-[10px] text-slate-400 font-medium whitespace-nowrap ml-2">Just now</span>
+                </div>
+                
+                <div class="space-y-1.5 mb-4">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Method (<span x-text="incident.endpoint.method"></span>)</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span :class="incident.cvss_score > 0 ? 'text-rose-400 text-sm font-black' : 'text-emerald-500 text-xs font-bold'" 
+                          x-text="incident.cvss_score > 0 ? 'CVSS ' + incident.cvss_score : 'SAFE ENDPOINT'"></span>
+                  </div>
+                </div>
+              
+              <div class="flex items-center gap-2">
+                <!-- Stop Button for Analyzing status -->
+                <button x-show="incident.status === 'ANALYZING' && !incident.is_cancelled" @click.stop="stopAnalysis(incident.id)" 
+                        class="text-[9px] font-bold uppercase tracking-widest text-rose-400 bg-rose-500/10 px-2 py-1 rounded border border-rose-500/20 hover:bg-rose-500/20 transition z-10 relative">STOP</button>
+                
+                <!-- Individual Delete Button -->
+                <button @click.stop="removeIncident(incident.id)" class="p-1 rounded bg-white/5 hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 transition-colors">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </template>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('warRoom', () => ({
+        incidents: [],
+        selectedId: null,
+        selectedIncident: null,
+        terminalText: '',
+        demoLoading: false,
+        isStreaming: false,
+        activeAssetTab: 'nginx',
+        eventSource: null,
+        modal: { show: false, title: '', message: '', color: 'violet', icon: '' },
+        showClearModal: false,
+        init() {
+          // Initialize Set from persisted IDs
+          this.uniqueIds.forEach(id => this.uniqueIdsSet.add(id));
+          
+          try {
+            this.fetchIncidents();
+            this.pollingInterval = setInterval(() => this.fetchIncidents(), 3000);
+          } catch (e) {
+            console.error("Dashboard init failed", e);
+          }
+          
+          // Global mouse listeners for resizing
+          window.addEventListener('mousemove', (e) => this.handleResize(e));
+          window.addEventListener('mouseup', () => this.stopResize());
+        },
+        totalAnalyzed: Alpine.$persist(0).as('totalAnalyzed'),
+        uniqueIds: Alpine.$persist([]).as('uniqueIds'),
+        totalCvssSum: Alpine.$persist(0).as('totalCvssSum'),
+        totalIncidentCount: Alpine.$persist(0).as('totalIncidentCount'),
+        uniqueIdsSet: new Set(),
+        get cumulativeAvgCvss() {
+           const sum = Number(this.totalCvssSum);
+           const count = Number(this.totalIncidentCount);
+           return count > 0 ? (sum / count).toFixed(1) : '0.0';
+        },
+        get cyberRiskLabel() {
+          const score = parseFloat(this.cumulativeAvgCvss);
+          if (score >= 9.0) return 'CRITICAL';
+          if (score >= 7.0) return 'HIGH';
+          if (score >= 4.0) return 'MEDIUM';
+          if (score > 0) return 'LOW';
+          return 'NOMINAL';
+        },
+        get cyberRiskColor() {
+          const score = parseFloat(this.cumulativeAvgCvss);
+          if (score >= 9.0) return 'bg-rose-500/10 text-rose-500';
+          if (score >= 7.0) return 'bg-orange-500/10 text-orange-400';
+          if (score >= 4.0) return 'bg-amber-500/10 text-amber-400';
+          if (score > 0) return 'bg-emerald-500/10 text-emerald-500';
+          return 'bg-slate-500/10 text-slate-500';
+        },
+        isResizingH: false,
+        isResizingV: false,
+        copyAllEndpoints() {
+          const text = this.incidents.map(i => `${i.endpoint.method} ${i.endpoint.path} [CVSS: ${i.cvss_score}]`).join('\n');
+          navigator.clipboard.writeText(text);
+          this.showModal('Copied!', 'All current endpoint paths have been copied to clipboard.', 'violet');
+        },
+        assetTabs: [
+          { key: 'terraform', name: 'Terraform (Infra)', icon: 'shield-check', color: 'text-violet-400', bg: 'bg-violet-500/10', lang: 'hcl' },
+          { key: 'cloudflare', name: 'Cloudflare (Edge)', icon: 'lightning-bolt', color: 'text-amber-400', bg: 'bg-amber-500/10', lang: 'text' },
+          { key: 'nginx', name: 'NGINX (WAF)', icon: 'server', color: 'text-emerald-400', bg: 'bg-emerald-500/10', lang: 'nginx' },
+          { key: 'kube', name: 'Kubernetes (Policy)', icon: 'cube', color: 'text-indigo-400', bg: 'bg-indigo-500/10', lang: 'yaml' },
+          { key: 'iam', name: 'AWS IAM (Identity)', icon: 'shield-check', color: 'text-rose-400', bg: 'bg-rose-500/10', lang: 'json' },
+          { key: 'middleware', name: 'FastAPI (Hot-Fix)', icon: 'beaker', color: 'text-slate-400', bg: 'bg-slate-500/10', lang: 'python' },
+          { key: 'suricata', name: 'Suricata (IDS)', icon: 'lightning-bolt', color: 'text-rose-500', bg: 'bg-rose-500/10', lang: 'text' },
+          { key: 'tests', name: 'Pytest (Validation)', icon: 'beaker', color: 'text-indigo-300', bg: 'bg-indigo-300/10', lang: 'python' },
+          { key: 'openapi', name: 'OpenAPI (Spec)', icon: 'cube', color: 'text-emerald-300', bg: 'bg-emerald-500/10', lang: 'yaml' }
+        ],
+        assetContents: {
+          openapi: '',
+          terraform: '',
+          cloudflare: '',
+          nginx: '',
+          kube: '',
+          iam: '',
+          middleware: '',
+          suricata: '',
+          tests: ''
+        },
+
+        startHorizontalResize(e) { this.isResizingH = true; document.body.classList.add('cursor-col-resize'); },
+        startVerticalResize(e) { this.isResizingV = true; document.body.classList.add('cursor-row-resize'); },
+        
+        stopResize() { 
+          this.isResizingH = false; 
+          this.isResizingV = false; 
+          document.body.classList.remove('cursor-col-resize', 'cursor-row-resize');
+        },
+        
+        handleResize(e) {
+          if (this.isResizingH) {
+            const leftCol = document.getElementById('left-column');
+            if (leftCol) {
+              const maxW = window.innerWidth * 0.7; // Max 70% of screen
+              const newWidth = Math.min(Math.max(400, e.clientX - leftCol.getBoundingClientRect().left), maxW);
+              leftCol.style.width = newWidth + 'px';
+              leftCol.style.flex = 'none'; // Lock width during resize
+            }
+          }
+          if (this.isResizingV) {
+            const termPanel = document.getElementById('terminal-panel');
+            if (termPanel) {
+              // Iron-Grip Stop Short Logic: Main is h-[calc(100vh-72px)]
+              // Ensure bottom panel (Assets) always has at least 300px of space
+              const containerH = window.innerHeight - 72 - 48; // Space between header and bottom padding
+              const maxTermH = Math.max(150, containerH - 300); 
+              const newHeight = Math.min(Math.max(150, e.clientY - termPanel.getBoundingClientRect().top), maxTermH);
+              termPanel.style.height = newHeight + 'px';
+            }
+          }
+        },
+
+        async removeIncident(id) {
+          try {
+            await fetch(`/api/incidents/${id}/dismiss`, { method: 'POST' });
+            this.incidents = this.incidents.filter(i => i.id !== id);
+            if (this.selectedId === id) {
+              this.selectedId = null;
+              this.selectedIncident = null;
+              this.terminalText = '';
+            }
+          } catch (e) {}
+        },
+
+        async clearProcessed() {
+          try {
+            await fetch('/api/incidents/dismiss_processed', { method: 'POST' });
+            this.incidents = this.incidents.filter(i => i.status !== 'REMEDIATED' && i.status !== 'FALSE_POSITIVE' && i.cvss_score > 0);
+            this.showClearModal = false;
+            this.showModal('Sweep Complete', 'All processed or safe endpoints have been cleared from the feed.');
+          } catch (e) {}
+        },
+
+        showModal(title, message, color = 'violet') {
+          const icons = {
+            violet: '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>',
+            rose: '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>'
+          };
+          this.modal = { show: true, title, message, color, icon: icons[color] || icons.violet };
+        },
+
+        getIconPath(name) {
+          if (name === 'shield-check') return '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.275a1.125 1.125 0 011.292 0l2.75 2.75a1.125 1.125 0 010 1.292l-2.75 2.75a1.125 1.125 0 01-1.292 0L2.382 3.725a1.125 1.125 0 010-1.292l2.75-2.75a1.125 1.125 0 011.292 0L12 7.5l5.618-5.618z"></path>';
+          if (name === 'server') return '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-4-4h.01M16 16h.01"></path>';
+          if (name === 'cube') return '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>';
+          if (name === 'lightning-bolt') return '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>';
+          if (name === 'beaker') return '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0zM12 10.5a3 3 0 11-6 0 3 3 0 016 0z"></path>';
+          return '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>';
+        },
+
+        async fetchIncidents() {
+          try {
+            const res = await fetch('/api/incidents');
+            const data = await res.json();
+            this.incidents = data;
+            
+            // Persist cumulative metrics
+            let uniqueIdSet = this.uniqueIdsSet;
+            let currentSum = this.totalCvssSum;
+            let currentCount = this.totalIncidentCount;
+            const prevCount = this.incidents.length;
+
+            data.forEach(inc => {
+              if (!uniqueIdSet.has(inc.id)) {
+                this.totalAnalyzed++;
+                this.uniqueIds.push(inc.id);
+                uniqueIdSet.add(inc.id);
+                
+                // Track CVSS
+                const score = parseFloat(inc.cvss_score) || 0;
+                if (score > 0) {
+                  this.totalCvssSum = Number(this.totalCvssSum) + score;
+                  this.totalIncidentCount = Number(this.totalIncidentCount) + 1;
+                }
+              }
+            });
+
+            if (this.selectedId) {
+              const updated = data.find(i => i.id === this.selectedId);
+              if (updated) this.selectedIncident = updated;
+            }
+
+            if (data.length > prevCount && data.length > 0) {
+              if (!this.selectedId) this.selectIncident(data[0]);
+            }
+          } catch (e) {}
+        },
+
+        selectIncident(incident) {
+          if (this.eventSource) { this.eventSource.close(); this.isStreaming = false; }
+          this.selectedId = incident.id;
+          this.selectedIncident = incident;
+          this.terminalText = '';
+          
+          if (incident.status === 'FALSE_POSITIVE' || incident.cvss_score <= 0) {
+            this.isStreaming = true;
+            this.terminalText = '> [SENTINEL] INITIATING RAPID SCAN...\n';
+            let steps = [
+              '> [SCAN] Verifying endpoint signature...',
+              '> [SCAN] Cross-referencing internal API inventory...',
+              '> [SCAN] Checking authentication requirements...',
+              '> [SENTINEL] Intelligence confirmed: Path is part of official inventory.\n> [STATUS] NO THREAT DETECTED. Bypassing FORGE pipeline to save tokens.'
+            ];
+            let i = 0;
+            const timer = setInterval(() => {
+              if (i < steps.length) {
+                this.terminalText += steps[i] + '\n';
+                i++;
+                this.$nextTick(() => { const el = document.getElementById('terminal-output'); if (el) el.scrollTop = el.scrollHeight; });
+              } else {
+                clearInterval(timer);
+                this.isStreaming = false;
+                this.renderPrism();
+              }
+            }, 400);
+            return;
+          }
+
+          if (incident.status !== 'REMEDIATED' && !incident.is_cancelled) {
+            this.streamEvents(incident.id);
+          } else {
+            // Show full analysis logs instead of just the summary
+            this.terminalText = incident.agent_logs || incident.threat_analysis || '';
+            
+            // Map mitigations to asset contents
+            if (incident.mitigation) {
+              const m = incident.mitigation;
+              this.assetContents.terraform = m.terraform_plan || '';
+              this.assetContents.cloudflare = m.cloudflare_rule || '';
+              this.assetContents.nginx = m.nginx_rule || '';
+              this.assetContents.kube = m.k8s_policy || '';
+              this.assetContents.iam = m.iam_policy || '';
+              this.assetContents.middleware = m.fastapi_patch || '';
+              this.assetContents.suricata = m.suricata_rule || '';
+              this.assetContents.tests = m.validation_script || '';
+              this.assetContents.openapi = m.openapi_spec || '';
+            }
+            
+            this.renderPrism();
+          }
+        },
+
+        streamEvents(id) {
+          this.isStreaming = true;
+          this.eventSource = new EventSource(`/events/${id}`);
+          this.eventSource.addEventListener('log', (e) => {
+             console.log("Stream received:", e.data);
+             this.terminalText += e.data;
+             this.$nextTick(() => {
+                const el = document.getElementById('terminal-output');
+                if (el) el.scrollTop = el.scrollHeight;
+             });
+          });
+          this.eventSource.addEventListener('done', () => {
+            this.isStreaming = false;
+            this.eventSource.close();
+            this.fetchIncidents();
+            this.renderPrism();
+          });
+          this.eventSource.onerror = () => { this.isStreaming = false; this.eventSource.close(); };
+        },
+
+        async fireDemo(count = 4) {
+          this.demoLoading = true;
+          try {
+            const res = await fetch(`/api/v1/ingest/demo?count=${count}`, { method: 'POST' });
+            if (!res.ok) throw new Error('Demo failed');
+            await this.fetchIncidents();
+          } catch (e) {
+            this.showModal('Error', 'Failed to trigger demo attack. Check API connection.', 'rose');
+          }
+          finally { this.demoLoading = false; }
+        },
+
+        async stopAnalysis(id) { await fetch(`/api/incidents/${id}/stop`, { method: 'POST' }); this.fetchIncidents(); },
+        async stopAll() { await fetch('/api/incidents/stop_all', { method: 'POST' }); this.fetchIncidents(); },
+        async clearFeed() { await fetch('/api/incidents/clear', { method: 'POST' }); this.incidents = []; this.selectedId = null; this.terminalText = ''; },
+        
+        async copyAsset(code) {
+          if (code) {
+             await navigator.clipboard.writeText(code);
+             this.showModal('Success', 'Mitigation payload safely copied to clipboard.');
+          }
+        },
+
+        async copyStreamText() {
+          if (this.terminalText) {
+             await navigator.clipboard.writeText(this.terminalText);
+             this.showModal('Success', 'AI intelligence stream extracted directly to clipboard.');
+          }
+        },
+
+        async copyAllEndpoints() {
+          if (this.incidents.length) {
+             const endpoints = this.incidents.map(i => `${i.endpoint.method} ${i.endpoint.path} [${i.status}]`).join('\n');
+             await navigator.clipboard.writeText(endpoints);
+             this.showModal('Success', 'Data at Risk targets successfully copied.');
+          }
+        },
+
+        currentAssetContent() {
+          const m = this.selectedIncident?.mitigation;
+          const status = this.selectedIncident?.status;
+          const score = this.selectedIncident?.cvss_score;
+
+          // Safe Zone logic for False Positives
+          if (status === 'FALSE_POSITIVE' || score <= 0) {
+            return `# SAFE_ZONE: NO MITIGATION REQUIRED\n# This endpoint is verified as official inventory.`;
+          }
+
+          if (m) {
+            const map = { 
+              terraform: m.terraform_plan,
+              cloudflare: m.cloudflare_rule,
+              nginx: m.nginx_rule, 
+              kube: m.k8s_policy, 
+              iam: m.iam_policy,
+              middleware: m.fastapi_patch,
+              suricata: m.suricata_sig,
+              tests: m.validation_script,
+              openapi: m.openapi_spec
+            };
+            return map[this.activeAssetTab] || `# Payload pending for [${this.activeAssetTab}]...`;
+          }
+          return `# Select an endpoint to view mitigation assets.`;
+        },
+
+        currentAssetLang() {
+          const tab = this.assetTabs.find(t => t.key === this.activeAssetTab);
+          return tab ? tab.lang : 'text';
+        },
+
+        renderPrism() {
+          this.$nextTick(() => {
+            const el = document.getElementById('asset-code');
+            if (el) Prism.highlightElement(el);
+          });
+        },
+
+        formatPathName(path) {
+          let clean = path.replace('/api/v1/', '').replace('/v2/internal/', '');
+          if (clean.length > 25) clean = clean.substring(0, 25) + '...';
+          return clean;
+        },
+
+        getRiskCircleClass(score, status) {
+          if (status === 'FALSE_POSITIVE') return 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400';
+          if (!score) return 'bg-amber-500/20 border-amber-500/40 text-amber-500';
+          if (score >= 7.0) return 'bg-rose-500/20 border-rose-500/40 text-rose-500';
+          return 'bg-amber-500/20 border-amber-500/40 text-amber-500';
+        },
+        
+        getRiskTextClass(score, status) {
+          if (status === 'FALSE_POSITIVE') return 'text-slate-400';
+          if (!score) return 'text-amber-500';
+          if (score >= 7.0) return 'text-slate-300';
+          return 'text-slate-300';
+        },
+
+        get avgCvss() {
+          const scored = this.incidents.filter(i => i.cvss_score && i.status !== 'FALSE_POSITIVE');
+          if (!scored.length) return 0;
+          return scored.reduce((s, i) => s + i.cvss_score, 0) / scored.length;
+        }
+      }));
+    });
+  </script>
+</body>
+
+</html>

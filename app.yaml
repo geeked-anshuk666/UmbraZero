@@ -1,0 +1,27 @@
+name: umbra-zero
+region: nyc
+services:
+- name: umbra-zero-api
+  dockerfile_path: Dockerfile
+  github:
+    branch: main
+    repo: your-username/UmbraZero
+    deploy_on_push: true
+  envs:
+  - key: DO_API_KEY
+    scope: RUN_TIME
+    type: SECRET
+  - key: DATABASE_URL
+    scope: RUN_TIME
+    value: ${db.DATABASE_URL}
+  http_port: 8080
+  instance_count: 1
+  instance_size_slug: basic-xxs
+  routes:
+  - path: /
+databases:
+- name: db
+  engine: PG
+  version: "15"
+  num_nodes: 1
+  size: db-s-dev-database

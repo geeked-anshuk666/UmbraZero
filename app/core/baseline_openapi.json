@@ -1,0 +1,48 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Sample Microservice API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/users": {
+      "get": {},
+      "post": {}
+    },
+    "/api/v1/users/{user_id}": {
+      "get": {},
+      "put": {},
+      "delete": {}
+    },
+    "/api/v1/products": {
+      "get": {},
+      "post": {}
+    },
+    "/api/v1/products/{product_id}": {
+      "get": {},
+      "put": {}
+    },
+    "/api/v1/orders": {
+      "get": {},
+      "post": {}
+    },
+    "/api/v1/orders/{order_id}": {
+      "get": {}
+    },
+    "/api/v1/auth/login": {
+      "post": {}
+    },
+    "/api/v1/auth/logout": {
+      "post": {}
+    },
+    "/api/v1/auth/refresh": {
+      "post": {}
+    },
+    "/api/v1/health": {
+      "get": {}
+    },
+    "/api/v1/search": {
+      "get": {}
+    }
+  }
+}

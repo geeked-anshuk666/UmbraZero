@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Umbra Zero - AI-Powered ASOC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+          colors: { 
+            background: '#0f0f13', 
+            surface: '#1a1a24',
+            violet: { 300: '#5c9ec4', 400: '#3a8eb8', 500: '#217eaa', 600: '#176288' }, // Blue
+            rose: { 400: '#ff3347', 500: '#ff001a', 600: '#cc0015' }, // Red
+            amber: { 400: '#ff8a33', 500: '#ff6f00', 600: '#cc5900' }, // Yellow
+            emerald: { 200: '#338333', 400: '#1a741a', 500: '#006400', 600: '#004b00' }, // Green
+            slate: { 400: '#a3b6bd', 500: '#8ca4ac', 600: '#738b94' } // Neutral
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0f0f13; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+    .glass-panel { background: rgba(26, 26, 36, 0.6); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.05); }
+    .glow-orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.15; z-index: -1; pointer-events: none; }
+    .hero-text-gradient { background: linear-gradient(to right, #a78bfa, #818cf8, #38bdf8); -webkit-background-clip: text; color: transparent; }
+  </style>
+</head>
+<body class="text-slate-300 min-h-screen flex flex-col relative">
+  <!-- Glowing Background Orbs -->
+  <div class="glow-orb w-[600px] h-[600px] bg-violet-600 top-[-100px] left-[-200px]"></div>
+  <div class="glow-orb w-[800px] h-[800px] bg-indigo-600 bottom-[-200px] right-[-300px]"></div>
+
+  <!-- Navbar -->
+  <nav class="w-full h-20 flex items-center justify-between px-8 z-10 glass-panel border-b border-white/5 mx-auto">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center">
+        <svg class="w-6 h-6 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"></path></svg>
+      </div>
+      <span class="text-xl font-bold tracking-tight text-white">Umbra<span class="text-violet-500">Zero</span></span>
+    </div>
+    <div class="flex gap-4">
+      <!-- Buttons removed as per user request (redundant with Hero) -->
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <main class="flex-1 flex flex-col items-center justify-center text-center px-4 z-10 my-20">
+    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-panel mb-8 text-sm font-medium text-violet-300 border border-violet-500/20 animate-pulse">
+      <span class="w-2 h-2 rounded-full bg-violet-400"></span> DigitalOcean Gradient AI Integration Active
+    </div>
+    
+    <h1 class="text-5xl md:text-7xl font-bold text-white tracking-tight leading-tight max-w-5xl mb-6">
+      Eliminate False Positives with <br/>
+      <span class="hero-text-gradient">Autonomous Perimeter Security</span>
+    </h1>
+    
+    <p class="text-lg md:text-xl text-slate-400 max-w-3xl mb-12 font-light leading-relaxed">
+      Umbra Zero solves FinOps alert fatigue by injecting an AI-driven traffic classifier at your perimeter. True threats are automatically mitigated with generated Infrastructure-as-Code. False alarms are aborted. Zero configuration required.
+    </p>
+
+    <div class="flex gap-6 items-center">
+      <a href="/dashboard" class="px-8 py-4 rounded-xl bg-violet-600 text-base font-bold text-white hover:bg-violet-500 transition shadow-[0_0_30px_rgba(124,58,237,0.4)] hover:scale-105 transform duration-300">
+        Access Defense Grid
+      </a>
+      <a href="https://github.com/DigitalOcean/UmbraZero" target="_blank" class="px-8 py-4 rounded-xl glass-panel text-base font-bold text-white hover:bg-slate-800 transition border border-white/10 flex items-center gap-2">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"></path></svg>
+        View Architecture
+      </a>
+    </div>
+  </main>
+
+  <!-- Features Grid -->
+  <section class="w-full max-w-7xl mx-auto px-8 pb-32 z-10">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      
+      <!-- Feature 1 -->
+      <div class="glass-panel p-8 rounded-2xl flex flex-col items-start text-left hover:border-violet-500/30 transition shadow-lg group">
+        <div class="w-12 h-12 rounded-xl bg-violet-500/10 flex items-center justify-center mb-6 group-hover:scale-110 transition shrink-0 border border-violet-500/20">
+          <span class="text-xl">1️⃣</span>
+        </div>
+        <h3 class="text-xl font-bold text-white mb-3">Triage SENTINEL</h3>
+        <p class="text-sm text-slate-400 leading-relaxed">Agent 1 intercepts raw logs and uses DO Gradient AI to classify anomalies. By dropping false positives (CVSS: 0.0), it saves 80% on downstream remediation compute costs.</p>
+      </div>
+
+      <!-- Feature 2 -->
+      <div class="glass-panel p-8 rounded-2xl flex flex-col items-start text-left hover:border-blue-500/30 transition shadow-lg group">
+        <div class="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center mb-6 group-hover:scale-110 transition shrink-0 border border-blue-500/20">
+          <span class="text-xl">2️⃣</span>
+        </div>
+        <h3 class="text-xl font-bold text-white mb-3">Defense FORGE</h3>
+        <p class="text-sm text-slate-400 leading-relaxed">Agent 2 acts on true positives by dynamically engineering Nginx Lua rules, Kubernetes NetworkPolicies, and strict OpenAPI constraints instantly.</p>
+      </div>
+
+      <!-- Feature 3 -->
+      <div class="glass-panel p-8 rounded-2xl flex flex-col items-start text-left hover:border-rose-500/30 transition shadow-lg group">
+        <div class="w-12 h-12 rounded-xl bg-rose-500/10 flex items-center justify-center mb-6 group-hover:scale-110 transition shrink-0 border border-rose-500/20">
+          <span class="text-xl">3️⃣</span>
+        </div>
+        <h3 class="text-xl font-bold text-white mb-3">Red-Team PHANTOM</h3>
+        <p class="text-sm text-slate-400 leading-relaxed">Agent 3 simulates a live penetration test against the dynamically generated mitigation scripts to mathematically guarantee the vulnerability is sealed.</p>
+      </div>
+
+    </div>
+  </section>
+
+</body>
+</html>
