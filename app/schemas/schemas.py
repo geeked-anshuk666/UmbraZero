@@ -18,8 +18,8 @@ class IngestPayload(BaseModel):
 
 class IngestResponse(BaseModel):
     status: str
-    shadow_apis_found: int
-    incident_ids: list[str]
+    incident_id: str
+    message: str
 
 
 class EndpointOut(BaseModel):
@@ -33,11 +33,15 @@ class EndpointOut(BaseModel):
 
 class MitigationOut(BaseModel):
     id: str
-    nginx_rule: Optional[str]
-    k8s_policy: Optional[str]
-    fastapi_patch: Optional[str] = None
-    openapi_spec: Optional[str] = None
-    validation_script: Optional[str]
+    terraform_plan:     Optional[str] = None
+    cloudflare_rule:    Optional[str] = None
+    nginx_rule:         Optional[str] = None
+    k8s_policy:         Optional[str] = None
+    iam_policy:         Optional[str] = None
+    fastapi_patch:      Optional[str] = None
+    suricata_rule:      Optional[str] = None
+    validation_script:  Optional[str] = None
+    openapi_spec:       Optional[str] = None
 
     model_config = {"from_attributes": True}
 

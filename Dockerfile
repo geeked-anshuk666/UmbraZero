@@ -1,33 +1,42 @@
 # syntax=docker/dockerfile:1
 FROM python:3.12-slim as builder
 
-WORKDIR /app
+WORKDIR /build
 
-# Install system dependencies
+# System dependencies for building wheels
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
+# Install python dependencies locally
 COPY requirements.txt .
 RUN pip install --user --no-cache-dir -r requirements.txt
 
-# Final stage
+# --- Final Production Stage ---
 FROM python:3.12-slim
 
+# Create a non-root user for security best practices
+RUN groupadd -r appgroup && useradd -r -g appgroup -d /home/appuser -s /sbin/nologin appuser
+
+# Set working directory
 WORKDIR /app
 
 # Copy installed dependencies from builder
-COPY --from=builder /root/.local /root/.local
+COPY --from=builder --chown=appuser:appgroup /root/.local /home/appuser/.local
 
-# Make sure scripts in .local are usable:
-ENV PATH=/root/.local/bin:$PATH
+# Configure environment variables
+ENV PATH=/home/appuser/.local/bin:$PATH
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
-# Copy application code
-COPY . .
+# Copy the application source code
+COPY --chown=appuser:appgroup . .
 
-# Expose port
+# Switch to non-root user
+USER appuser
+
+# Expose the API port
 EXPOSE 8080
 
-# Run Uvicorn FastApi application
+# Run the FastAPI application using Uvicorn
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]

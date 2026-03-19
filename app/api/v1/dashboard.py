@@ -11,6 +11,7 @@ from app.core.database import get_db
 from app.core.limiter import limiter
 from app.core.events import wait_for_event
 from app.models.models import Incident, Endpoint, Mitigation
+from app.schemas.schemas import IncidentOut
 
 router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
@@ -26,7 +27,7 @@ async def dashboard(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
 
 
-@router.get("/api/incidents")
+@router.get("/api/incidents", response_model=list[IncidentOut])
 @limiter.limit("120/minute")
 async def get_incidents(request: Request, db: AsyncSession = Depends(get_db)):
     """Fetch all non-dismissed incidents for the live feed."""
@@ -79,10 +80,11 @@ async def incident_events(incident_id: str, request: Request):
             # Wait for any agent log event for this incident
             event = await wait_for_event(incident_id, timeout=15.0)
             if event:
-                yield {"event": "log", "data": event}
-                if "PHANTOM" in event and "COMPLETE" in event:
+                if "__DONE__" in event:
+                    # Pipeline finished — signal frontend to fetch & load assets
                     yield {"event": "done", "data": "1"}
                     break
+                yield {"event": "log", "data": event}
             else:
                 yield {"event": "ping", "data": ""}
 

@@ -1,0 +1,34 @@
+# Exclude Git
+.git/
+.gitignore
+
+# Exclude virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Exclude IDE and settings
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Exclude Database files
+*.db
+*.sqlite
+*.sqlite3
+app/core/*.db
+app/core/*.db-journal
+
+# Exclude Agent artifacts
+.agent/
+.gemini/
+brain/
+docs/
+info_docs/
+scan_results*.txt
