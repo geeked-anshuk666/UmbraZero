@@ -77,7 +77,7 @@ Umbra Zero features a state-of-the-art interface designed for mission-critical s
 ### 1. Prerequisites
 - Python 3.10+
 - DigitalOcean Gradient Access (`DO_API_KEY`)
-- Cloudflare API Access (`CLOUDFLARE_API_TOKEN`, `ZONE_ID`)
+
 
 ### 2. Setup
 ```bash
